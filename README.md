@@ -153,7 +153,7 @@ certificate/key never has to exist twice.
 │   ├── phraselock_80.conf → /etc/nginx/sites-available/phraselock_80.conf
 │   ├── phraselock.conf → /etc/nginx/sites-available/phraselock.conf
 │   └── silent-drop.conf → /etc/nginx/sites-available/silent-drop.conf
-└── phraselock.d/                    (drop-in location blocks — written by plp-admin/plp-fido2 installers)
+└── phraselock.d/                    (drop-in location blocks — written by the plp-admin installer)
 
 /etc/mosquitto/
 ├── mosquitto_8883.conf
