@@ -113,5 +113,5 @@ openssl x509 -in "$CA_PEM" -noout -subject -issuer -enddate -nameopt multiline,-
 
 if [[ "$RENEWED" == 1 ]]; then
   echo
-  echo "The new certificate is used after: systemctl restart mosquitto"
+  echo "The new certificate is used after: systemctl restart plp-admin, then systemctl restart mosquitto"
 fi

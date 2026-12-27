@@ -80,8 +80,12 @@ Root keys:
 
     cd /opt/phraselock/pki-scripts/clients-api
     ./make_intermediate.sh <root key file>
+    systemctl reload nginx
+
     cd /opt/phraselock/pki-scripts/clients-mqtt
     ./make_intermediate.sh 8883 <root key file>
+    systemctl restart plp-admin
+    systemctl restart mosquitto
 
   PCs and phones need no new certificate for this.
   (Servers installed with v0.3.0 or earlier have one CA without a root;
