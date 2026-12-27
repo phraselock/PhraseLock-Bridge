@@ -1,11 +1,10 @@
 #!/bin/bash
 #
-# common.sh – shared functions for the PKI scripts of clients-api and
-# clients-mqtt.
+# common.sh – shared functions for the PKI scripts of this directory.
 #
 # Sourced by make_ca.sh / make_intermediate.sh / make_server.sh /
-# make_client.sh. Not meant to be executed on its own. The current directory
-# must be the one of the area, that is where pki.conf.txt and CA/ are.
+# make_client.sh. Not meant to be executed on its own.
+# clients-api and clients-mqtt have the same file: change both.
 #
 set -euo pipefail
 

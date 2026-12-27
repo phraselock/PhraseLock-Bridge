@@ -101,9 +101,8 @@ certificate/key never has to exist twice.
 ├── README.txt
 ├── credentials.txt
 ├── pki-scripts/
-│   ├── common.sh, make_ca.sh, make_intermediate.sh, ca_to_root.sh   (shared by the two directories below)
 │   ├── clients-api/                 (client certs only — see "Certificate flow" below)
-│   │   ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, ca_to_root.sh, make_server.sh, make_client.sh
+│   │   ├── pki.conf.txt, common.sh, make_ca.sh, make_intermediate.sh, make_server.sh, make_client.sh
 │   │   ├── CA/
 │   │   │   ├── root.<dname>.key     (password-protected; copy it away, then delete it here)
 │   │   │   ├── root.<dname>.pem
@@ -115,7 +114,7 @@ certificate/key never has to exist twice.
 │   │       ├── <dname>.pem
 │   │       └── <dname>.key
 │   └── clients-mqtt/
-│       ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, ca_to_root.sh, make_client.sh
+│       ├── pki.conf.txt, common.sh, make_ca.sh, make_intermediate.sh, make_client.sh
 │       └── CA/                      (same structure, names …mqtt_8883…)
 └── admin/                           (plp-admin, installed by its own installer — see the plp-admin repo)
     ├── plp-admin-X.Y.Z.jar
@@ -278,7 +277,7 @@ root, mosquitto would also accept the certificates of the API.
   device needs a new certificate.
 - **Servers installed with v0.3.0 or earlier** keep their single CA (`ca.<dname>.pem`) and their
   copy of the older scripts, also when `install.sh` runs again.
-  `ca_to_root.sh` of the current scripts makes this CA the root and adds an
+  `PLPServer/ca_to_root.sh` makes this CA the root and adds an
   intermediate; no device needs a new certificate. The steps are in
   [Adding an intermediate to an existing server](https://github.com/phraselock/plp-admin/blob/main/docs/certificates.md#adding-an-intermediate-to-an-existing-server).
 - **Proxy CA**: still a single CA without an intermediate.

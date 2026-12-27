@@ -21,7 +21,7 @@
 #
 set -euo pipefail
 cd "$(dirname "$0")"
-source ../common.sh
+source ./common.sh
 
 DNAME=$(resolve_dname)
 derive_ca_paths

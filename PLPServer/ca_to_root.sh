@@ -3,9 +3,12 @@
 # ca_to_root.sh – turns the existing CA of an area into its root and creates
 # an intermediate below it.
 #
-# Called through clients-api/ca_to_root.sh and clients-mqtt/ca_to_root.sh:
-#   clients-api/ca_to_root.sh
-#   clients-mqtt/ca_to_root.sh <port>    (e.g. 8883)
+# Usage:
+#   ./ca_to_root.sh /opt/phraselock/pki-scripts/clients-api
+#   ./ca_to_root.sh /opt/phraselock/pki-scripts/clients-mqtt 8883
+#
+# It is not in pki-scripts, because a new server never needs it. The directory
+# must contain the current scripts, with make_intermediate.sh.
 #
 # For servers that were installed with a single CA per area. Nothing has to be
 # set up again: the root has the name and the key of the CA, so all certificates
@@ -21,8 +24,14 @@
 # is kept with the date in its name.
 #
 set -euo pipefail
-SHARED_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SHARED_DIR/common.sh"
+
+if [[ $# -lt 1 || ! -f "$1/make_intermediate.sh" ]]; then
+  echo "Error: usage: ca_to_root.sh <directory> [<port>]" >&2
+  exit 1
+fi
+cd "$1"
+shift
+source ./common.sh
 
 DNAME=$(resolve_dname "${1:-}")
 derive_ca_paths
@@ -92,7 +101,7 @@ fi
 mv "$SINGLE_KEY" "$SAVED/ca.key"
 mv "$SINGLE_PEM" "$SAVED/ca.pem"
 derive_ca_paths   # from here on the names of the intermediate
-"$SHARED_DIR/make_intermediate.sh" ${1:+"$1"} "$(cd "$CA_DIR" && pwd)/root.${DNAME}.key" >"$SAVED/out"
+./make_intermediate.sh ${1:+"$1"} "$(cd "$CA_DIR" && pwd)/root.${DNAME}.key" >"$SAVED/out"
 
 # The new key gets the owner and the rights of the previous one.
 cp -p "$SAVED/ca.key" "$SAVED/new.key"

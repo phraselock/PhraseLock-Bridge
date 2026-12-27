@@ -129,7 +129,7 @@ if ! LE_EMAIL=$("$DIALOG" --title "PLP Server Setup" \
 fi
 LE_EMAIL=$(strip_cr "$LE_EMAIL")
 
-# New CAs consist of a root and an intermediate (see pki-scripts/make_ca.sh).
+# New CAs consist of a root and an intermediate (see make_ca.sh).
 # The key of the root is protected by a password, asked for once and used for
 # both CAs below. It is deliberately not written to credentials.txt: the root
 # keys are meant to leave this server, and their password with them.
@@ -137,7 +137,7 @@ LE_EMAIL=$(strip_cr "$LE_EMAIL")
 # pki-scripts, which know no root password — nothing is asked there.
 ROOT_KEYS_CREATED=0
 ask_root_pass() {
-  [[ -f "$PKI_DIR/make_intermediate.sh" ]] || return 0
+  [[ -f "$PKI_CLIENTS_API_DIR/make_intermediate.sh" ]] || return 0
   ROOT_KEYS_CREATED=1
   [[ -z "${ROOT_PASS:-}" ]] || return 0
   local confirm
