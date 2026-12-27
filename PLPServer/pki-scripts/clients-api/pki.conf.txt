@@ -8,7 +8,7 @@
 
 [ metadata ]
 
-# CN of this PKI instance. The CA file basename (ca.<dname>) and the
+# CN of this PKI instance. The CA file basename (ca.intermediate.<dname>) and the
 # client certificates (make_client.sh) use the same value.
 #
 # This directory is named "clients-api" (not "server") because that's all

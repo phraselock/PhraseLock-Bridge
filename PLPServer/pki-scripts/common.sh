@@ -88,13 +88,20 @@ resolve_dname() {
 # Derives the CA file paths from the global $DNAME. Must be called after
 # DNAME has been set (via resolve_dname).
 #
-#   ca.<dname>.key    key of the intermediate, signs the certificates
-#   ca.<dname>.pem    the intermediate, followed by its root
-#   root.<dname>.key  key of the root, protected by a password. Only needed to
-#                     renew the intermediate, so it does not have to stay here
-#   root.<dname>.pem  the root
+#   root.<dname>.pem             the root
+#   root.<dname>.key             its key, protected by a password. Only needed to
+#                                renew the intermediate, so it does not have to
+#                                stay here
+#   ca.intermediate.<dname>.pem  the intermediate, followed by its root
+#   ca.intermediate.<dname>.key  its key, signs the certificates
+#
+# Older servers have a single CA without a root, ca.<dname>.pem and .key. Its
+# files are used as long as there is no intermediate, see ca_to_root.sh.
 derive_ca_paths() {
-  CANAME="ca.${DNAME}"
+  CANAME="ca.intermediate.${DNAME}"
+  if [[ ! -e "${CA_DIR}/${CANAME}.pem" && -e "${CA_DIR}/ca.${DNAME}.pem" ]]; then
+    CANAME="ca.${DNAME}"
+  fi
   CA_KEY="${CA_DIR}/${CANAME}.key"
   CA_PEM="${CA_DIR}/${CANAME}.pem"
   ROOT_KEY="${CA_DIR}/root.${DNAME}.key"

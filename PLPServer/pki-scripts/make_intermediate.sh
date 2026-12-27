@@ -10,12 +10,13 @@
 #   <root key file> : root.<dname>.key, e.g. on a USB stick. The root
 #                     certificate root.<dname>.pem must be in the CA directory.
 #
-# Renewing: if ca.<dname>.pem exists, it is signed again with a new end date.
+# Renewing: if ca.intermediate.<dname>.pem exists, it is signed again
+# with a new end date.
 # Name and key stay the same, so all certificates signed with it remain valid
 # and no device needs a new one. The previous file is kept with the date in
 # its name.
 #
-# Creating: without ca.<dname>.pem and ca.<dname>.key both are created.
+# Creating: without ca.intermediate.<dname>.pem and .key both are created.
 # make_ca.sh does this for a new CA. If the key of the intermediate has fallen
 # into the wrong hands, move both files away and run this script: every
 # certificate signed with the old key is then refused.

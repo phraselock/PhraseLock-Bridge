@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # make_client.sh – creates a client certificate (mTLS) for a Mosquitto
-# tenant and signs it with that tenant's intermediate (ca.<dname>).
+# tenant and signs it with that tenant's intermediate (ca.intermediate.<dname>).
 #
 # Template without immediate practical use: in the real setup, no client
 # certificate is created upfront – after bootstrapping (see the server

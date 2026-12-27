@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # make_client.sh – creates the ONE bootstrap client certificate (mTLS) and
-# signs it with the intermediate (ca.<dname>).
+# signs it with the intermediate (ca.intermediate.<dname>).
 #
 # This script is only meant for the initial, manually installed .p12: it
 # authenticates the client once against an API, which then itself

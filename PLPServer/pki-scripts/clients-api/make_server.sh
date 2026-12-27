@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # make_server.sh – creates a server certificate (e.g. for nginx or an MQTT
-# broker) and signs it with the intermediate (ca.<dname>). The .crt also
+# broker) and signs it with the intermediate (ca.intermediate.<dname>). The .crt also
 # contains the intermediate and the root, because a client knows only the root.
 #
 # Usage: ./make_server.sh

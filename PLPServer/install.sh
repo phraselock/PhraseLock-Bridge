@@ -167,12 +167,24 @@ ask_root_pass() {
   export ROOT_PASS
 }
 
-CA_PEM="$PKI_CLIENTS_API_DIR/CA/ca.${DNAME}.pem"
+# The certificate of a CA: ca.intermediate.<name>.pem, or ca.<name>.pem on older
+# servers with a single CA.
+ca_file() {
+  local dir="$1" name="$2"
+  if [[ ! -f "$dir/ca.intermediate.${name}.pem" && -f "$dir/ca.${name}.pem" ]]; then
+    echo "$dir/ca.${name}.pem"
+  else
+    echo "$dir/ca.intermediate.${name}.pem"
+  fi
+}
+
+CA_PEM=$(ca_file "$PKI_CLIENTS_API_DIR/CA" "$DNAME")
 if [[ -f "$CA_PEM" ]]; then
   CA_STATUS="CA already existed for '${DNAME}' — reused, not regenerated."
 else
   ask_root_pass
   ( cd "$PKI_CLIENTS_API_DIR" && ./make_ca.sh )
+  CA_PEM=$(ca_file "$PKI_CLIENTS_API_DIR/CA" "$DNAME")
   CA_STATUS="CA newly created for '${DNAME}'."
 fi
 
@@ -190,13 +202,14 @@ fi
 PKI_CLIENTS_MQTT_DIR="$PKI_DIR/clients-mqtt"
 MQTT_PORT=8883
 MQTT_DNAME="mqtt_${MQTT_PORT}"
-MQTT_CA_PEM="$PKI_CLIENTS_MQTT_DIR/CA/ca.${MQTT_DNAME}.pem"
+MQTT_CA_PEM=$(ca_file "$PKI_CLIENTS_MQTT_DIR/CA" "$MQTT_DNAME")
 
 if [[ -f "$MQTT_CA_PEM" ]]; then
   MQTT_CA_STATUS="MQTT CA already existed for '${MQTT_DNAME}' — reused, not regenerated."
 else
   ask_root_pass
   ( cd "$PKI_CLIENTS_MQTT_DIR" && ./make_ca.sh "$MQTT_PORT" )
+  MQTT_CA_PEM=$(ca_file "$PKI_CLIENTS_MQTT_DIR/CA" "$MQTT_DNAME")
   MQTT_CA_STATUS="MQTT CA newly created for '${MQTT_DNAME}'."
 fi
 unset ROOT_PASS
@@ -369,7 +382,7 @@ mkdir -p "$NGINX_CERTS_DIR"
 # comes from instead of leaving that ambiguous.
 ln -sf "${LE_LIVE_DIR}/fullchain.pem"                    "$NGINX_CERTS_DIR/server.crt"
 ln -sf "${LE_LIVE_DIR}/privkey.pem"                      "$NGINX_CERTS_DIR/server.key"
-ln -sf "$PKI_CLIENTS_API_DIR/CA/ca.${DNAME}.pem"         "$NGINX_CERTS_DIR/ca.client.pem"
+ln -sf "$CA_PEM"                                         "$NGINX_CERTS_DIR/ca.client.pem"
 
 sed "s|server_name .*;|server_name ${DNAME};|" \
   "$SITES_SRC_DIR/phraselock.conf" > /etc/nginx/sites-available/phraselock.conf

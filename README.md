@@ -101,21 +101,21 @@ certificate/key never has to exist twice.
 ├── README.txt
 ├── credentials.txt
 ├── pki-scripts/
-│   ├── common.sh, make_ca.sh, make_intermediate.sh   (shared by the two directories below)
+│   ├── common.sh, make_ca.sh, make_intermediate.sh, ca_to_root.sh   (shared by the two directories below)
 │   ├── clients-api/                 (client certs only — see "Certificate flow" below)
-│   │   ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, make_server.sh, make_client.sh
+│   │   ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, ca_to_root.sh, make_server.sh, make_client.sh
 │   │   ├── CA/
 │   │   │   ├── root.<dname>.key     (password-protected; copy it away, then delete it here)
 │   │   │   ├── root.<dname>.pem
-│   │   │   ├── ca.<dname>.key       (intermediate)
-│   │   │   ├── ca.<dname>.pem       (intermediate + root)
-│   │   │   └── ca.<dname>.srl
+│   │   │   ├── ca.intermediate.<dname>.key
+│   │   │   ├── ca.intermediate.<dname>.pem   (intermediate + root)
+│   │   │   └── ca.intermediate.<dname>.srl
 │   │   └── <dname>/
 │   │       ├── <dname>.p12         (bootstrap client cert for PC/Mac import)
 │   │       ├── <dname>.pem
 │   │       └── <dname>.key
 │   └── clients-mqtt/
-│       ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, make_client.sh
+│       ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, ca_to_root.sh, make_client.sh
 │       └── CA/                      (same structure, names …mqtt_8883…)
 └── admin/                           (plp-admin, installed by its own installer — see the plp-admin repo)
     ├── plp-admin-X.Y.Z.jar
@@ -123,9 +123,9 @@ certificate/key never has to exist twice.
     ├── application.properties, mqtt.properties, keepass.properties
     ├── plp-admin.service
     └── certs/CA/service/
-        ├── ca.<dname>.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.<dname>.pem
-        ├── ca.mqtt_8883.key → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.mqtt_8883.key
-        └── ca.mqtt_8883.pem → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.mqtt_8883.pem
+        ├── ca.intermediate.<dname>.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.intermediate.<dname>.pem
+        ├── ca.intermediate.mqtt_8883.key → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.intermediate.mqtt_8883.key
+        └── ca.intermediate.mqtt_8883.pem → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.intermediate.mqtt_8883.pem
 
 /etc/letsencrypt/                    (managed by certbot — the actual server certificate)
 ├── live/<dname>/{fullchain,privkey,cert,chain}.pem
@@ -142,7 +142,7 @@ certificate/key never has to exist twice.
 ├── certs/
 │   ├── server.crt → /etc/letsencrypt/live/<dname>/fullchain.pem
 │   ├── server.key → /etc/letsencrypt/live/<dname>/privkey.pem
-│   └── ca.client.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.<dname>.pem
+│   └── ca.client.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.intermediate.<dname>.pem
 ├── sites-available/
 │   ├── phraselock_80.conf           (ACME HTTP-01 challenge vhost)
 │   ├── phraselock.conf              (mTLS API reverse proxy)
@@ -163,7 +163,7 @@ certificate/key never has to exist twice.
 │   └── server.key → privkey.pem
 ├── client-ca.8883.d/
 │   ├── add-client-ca.sh
-│   └── <hash>.0 → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.mqtt_8883.pem
+│   └── <hash>.0 → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.intermediate.mqtt_8883.pem
 └── .passwd_8883
 
 /etc/systemd/system/plp-admin.service → /opt/phraselock/admin/plp-admin.service
@@ -276,8 +276,11 @@ root, mosquitto would also accept the certificates of the API.
 - **Renewing the intermediate** (after about 10 years): `make_intermediate.sh`
   with the root key file. Name and key of the intermediate stay the same, so no
   device needs a new certificate.
-- **Servers installed with v0.3.0 or earlier** keep their single CA and their
+- **Servers installed with v0.3.0 or earlier** keep their single CA (`ca.<dname>.pem`) and their
   copy of the older scripts, also when `install.sh` runs again.
+  `ca_to_root.sh` of the current scripts makes this CA the root and adds an
+  intermediate; no device needs a new certificate. The steps are in
+  [Adding an intermediate to an existing server](https://github.com/phraselock/plp-admin/blob/main/docs/certificates.md#adding-an-intermediate-to-an-existing-server).
 - **Proxy CA**: still a single CA without an intermediate.
 
 The scripts in `pki-scripts` are short and only call `openssl`: everything they
