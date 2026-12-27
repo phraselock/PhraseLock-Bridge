@@ -129,10 +129,49 @@ if ! LE_EMAIL=$("$DIALOG" --title "PLP Server Setup" \
 fi
 LE_EMAIL=$(strip_cr "$LE_EMAIL")
 
+# New CAs consist of a root and an intermediate (see pki-scripts/make_ca.sh).
+# The key of the root is protected by a password, asked for once and used for
+# both CAs below. It is deliberately not written to credentials.txt: the root
+# keys are meant to leave this server, and their password with them.
+# An existing installation keeps its CAs and its own copy of the older
+# pki-scripts, which know no root password — nothing is asked there.
+ROOT_KEYS_CREATED=0
+ask_root_pass() {
+  [[ -f "$PKI_DIR/make_intermediate.sh" ]] || return 0
+  ROOT_KEYS_CREATED=1
+  [[ -z "${ROOT_PASS:-}" ]] || return 0
+  local confirm
+  while :; do
+    if ! ROOT_PASS=$("$DIALOG" --title "PLP Server Setup" --passwordbox \
+      "New password for the root keys of the certificate authorities. Keep it: it is not stored on this server, and the CAs can only be renewed with it (after about 10 years):" 12 70 3>&1 1>&2 2>&3); then
+      echo "Aborted (Cancel/Esc)." >&2
+      exit 1
+    fi
+    ROOT_PASS=$(strip_cr "$ROOT_PASS")
+    if ! confirm=$("$DIALOG" --title "PLP Server Setup" --passwordbox \
+      "Confirm password:" 10 60 3>&1 1>&2 2>&3); then
+      echo "Aborted (Cancel/Esc)." >&2
+      exit 1
+    fi
+    confirm=$(strip_cr "$confirm")
+    if [[ -z "$ROOT_PASS" ]]; then
+      "$DIALOG" --title "PLP Server Setup" --msgbox "Password must not be empty." 8 60
+      continue
+    fi
+    if [[ "$ROOT_PASS" != "$confirm" ]]; then
+      "$DIALOG" --title "PLP Server Setup" --msgbox "Passwords did not match — please try again." 8 60
+      continue
+    fi
+    break
+  done
+  export ROOT_PASS
+}
+
 CA_PEM="$PKI_CLIENTS_API_DIR/CA/ca.${DNAME}.pem"
 if [[ -f "$CA_PEM" ]]; then
   CA_STATUS="CA already existed for '${DNAME}' — reused, not regenerated."
 else
+  ask_root_pass
   ( cd "$PKI_CLIENTS_API_DIR" && ./make_ca.sh )
   CA_STATUS="CA newly created for '${DNAME}'."
 fi
@@ -156,9 +195,11 @@ MQTT_CA_PEM="$PKI_CLIENTS_MQTT_DIR/CA/ca.${MQTT_DNAME}.pem"
 if [[ -f "$MQTT_CA_PEM" ]]; then
   MQTT_CA_STATUS="MQTT CA already existed for '${MQTT_DNAME}' — reused, not regenerated."
 else
+  ask_root_pass
   ( cd "$PKI_CLIENTS_MQTT_DIR" && ./make_ca.sh "$MQTT_PORT" )
   MQTT_CA_STATUS="MQTT CA newly created for '${MQTT_DNAME}'."
 fi
+unset ROOT_PASS
 
 # --- client certificate (bootstrap .p12 for API access) --------------------
 
@@ -560,3 +601,19 @@ manual steps. Both are explained in /opt/phraselock/README.txt.
 2) plp-admin needs a plp-core JWT, otherwise the certificate API
    refuses requests. Request one from PhraseLock and enter it as
    pl.core.jwt in /opt/phraselock/admin/application.properties." 16 74
+
+# Only after new CAs were created. A dialog of its own for the same reason as
+# above. Nothing is deleted automatically: whether the copies are safe is for
+# the admin to judge.
+if [[ "$ROOT_KEYS_CREATED" == 1 ]]; then
+  "$DIALOG" --title "PLP Server Setup — Root keys" --msgbox \
+"This server has two root keys. They are only needed to renew the CAs and
+should not stay here:
+
+1) Copy both files to a safe place, for example a USB stick.
+2) Then delete them on this server.
+
+The files are listed in /opt/phraselock/README.txt, section
+\"Root keys\". Without the files or their password the CAs cannot be
+renewed." 16 76
+fi

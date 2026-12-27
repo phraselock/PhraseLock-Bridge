@@ -101,31 +101,29 @@ certificate/key never has to exist twice.
 ├── README.txt
 ├── credentials.txt
 ├── pki-scripts/
+│   ├── common.sh, make_ca.sh, make_intermediate.sh   (shared by the two directories below)
 │   ├── clients-api/                 (client certs only — see "Certificate flow" below)
-│   │   ├── pki.conf.txt, common.sh, make_ca.sh, make_server.sh, make_client.sh
+│   │   ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, make_server.sh, make_client.sh
 │   │   ├── CA/
-│   │   │   ├── ca.<dname>.key
-│   │   │   ├── ca.<dname>.pem
-│   │   │   ├── ca.<dname>.pkcs8.key
+│   │   │   ├── root.<dname>.key     (password-protected; copy it away, then delete it here)
+│   │   │   ├── root.<dname>.pem
+│   │   │   ├── ca.<dname>.key       (intermediate)
+│   │   │   ├── ca.<dname>.pem       (intermediate + root)
 │   │   │   └── ca.<dname>.srl
 │   │   └── <dname>/
 │   │       ├── <dname>.p12         (bootstrap client cert for PC/Mac import)
 │   │       ├── <dname>.pem
 │   │       └── <dname>.key
 │   └── clients-mqtt/
-│       ├── pki.conf.txt, common.sh, make_ca.sh, make_client.sh
-│       └── CA/
-│           ├── ca.mqtt_8883.key
-│           ├── ca.mqtt_8883.pem
-│           ├── ca.mqtt_8883.pkcs8.key
-│           └── ca.mqtt_8883.srl
+│       ├── pki.conf.txt, make_ca.sh, make_intermediate.sh, make_client.sh
+│       └── CA/                      (same structure, names …mqtt_8883…)
 └── admin/                           (plp-admin, installed by its own installer — see the plp-admin repo)
     ├── plp-admin-X.Y.Z.jar
     ├── plp-admin.jar → plp-admin-X.Y.Z.jar
     ├── application.properties, mqtt.properties, keepass.properties
     ├── plp-admin.service
     └── certs/CA/service/
-        ├── ca.<dname>.key → /opt/phraselock/pki-scripts/clients-api/CA/ca.<dname>.key
+        ├── ca.<dname>.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.<dname>.pem
         ├── ca.mqtt_8883.key → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.mqtt_8883.key
         └── ca.mqtt_8883.pem → /opt/phraselock/pki-scripts/clients-mqtt/CA/ca.mqtt_8883.pem
 
@@ -238,8 +236,8 @@ another's certificates:
 
 | CA | Directory | Signs |
 |---|---|---|
-| API client CA | `PLPServer/pki-scripts/clients-api` | the bootstrap `.p12` + dynamically issued API client certs |
-| MQTT client CA | `PLPServer/pki-scripts/clients-mqtt` | client certs for mosquitto's `:8883` mTLS |
+| API client CA | `PLPServer/pki-scripts/clients-api` | the bootstrap `.p12` |
+| MQTT client CA | `PLPServer/pki-scripts/clients-mqtt` | client certs for mosquitto's `:8883` mTLS: plp-admin's own, and those it issues dynamically to phones and PCs |
 | Proxy CA | `PLPProxyServer/pki-scripts/server` | frp client certs, **and** the frps↔frpc tunnel's own server cert (an internal, infra-only TLS session between your own machines — never seen by an end-user device, so no public CA is needed here) |
 
 Keeping these apart matters: a certificate issued by one must never pass
@@ -250,13 +248,13 @@ installer through one manual, deliberately un-automated copy step:
 ```mermaid
 flowchart TD
     subgraph S["PLPServer/pki-scripts/clients-api"]
-        SCA[API client CA]
+        SROOT["Root<br/>(key kept offline)"] --> SCA["API client CA<br/>(intermediate)"]
         SCA --> P12["Bootstrap client .p12<br/>(make_client.sh)"]
     end
     P12 -->|you copy this| PCMac["PC / Mac certificate store<br/>(Local Machine / login keychain)"]
 
     subgraph SM["PLPServer/pki-scripts/clients-mqtt"]
-        MCA[MQTT client CA]
+        MROOT["Root<br/>(key kept offline)"] --> MCA["MQTT client CA<br/>(intermediate)"]
         MCA --> MCert["MQTT client certs<br/>(issued dynamically by plp-admin)"]
     end
 
@@ -268,6 +266,22 @@ flowchart TD
 
     LE["Let's Encrypt<br/>(public CA, not part of this repo's PKI)"] -.->|"nginx :443 + mosquitto :8883<br/>server certificate"| Devices["PC / Mac / phone"]
 ```
+
+The API client CA and the MQTT client CA each consist of a root and an
+intermediate. The intermediate signs the certificates. The root signs only the
+intermediate; its key is protected by a password and should be copied away from
+the server after the installation. Each CA has a root of its own: with a common
+root, mosquitto would also accept the certificates of the API.
+
+- **Renewing the intermediate** (after about 10 years): `make_intermediate.sh`
+  with the root key file. Name and key of the intermediate stay the same, so no
+  device needs a new certificate.
+- **Servers installed with v0.3.0 or earlier** keep their single CA and their
+  copy of the older scripts, also when `install.sh` runs again.
+- **Proxy CA**: still a single CA without an intermediate.
+
+The scripts in `pki-scripts` are short and only call `openssl`: everything they
+do can be read there and, if needed, changed.
 
 ## Common conventions across all three installers
 
@@ -339,7 +353,8 @@ Asks once for the server's public **domain name** (must already resolve
 here via DNS — Let's Encrypt validates ownership over port 80 before
 issuing the certificate; a bare IP address no longer works, unlike before),
 an e-mail address for Let's Encrypt renewal notices, an MQTT broker
-username/password, and a password to protect the generated client `.p12`.
+username/password, a password to protect the generated client `.p12`, and a
+password for the root keys of the two CAs (not stored on the server).
 See `/opt/phraselock/README.txt` afterward for how to import the `.p12`
 certificate (Windows: "Local Machine" store — the client runs as a
 service with admin rights, available at the lock screen before login;

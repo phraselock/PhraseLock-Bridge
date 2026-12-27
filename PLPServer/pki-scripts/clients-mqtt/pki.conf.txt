@@ -2,7 +2,7 @@
 # Central PKI configuration
 #
 # Single place to maintain CN/IP and subject data. Read by common.sh and
-# shared by both wrapper scripts (make_ca.sh, make_client.sh).
+# shared by all scripts (make_ca.sh, make_intermediate.sh, make_client.sh).
 # ============================================================
 
 [ metadata ]
@@ -24,12 +24,16 @@
 # Example: port 8883 -> dname = mqtt_8883
 dname_base = mqtt
 
-# Path to the CA directory (key + certificate of the root CA)
+# Path to the CA directory (root and intermediate)
 ca_dir     = ./CA
 
 # Crypto parameters
 ec_curve   = prime256v1
-duration   = 3650
+
+# Validity in days: of the root, and of the intermediate and the client
+# certificates. A certificate ends at the latest with the CAs above it.
+duration_root = 7300
+duration      = 3650
 
 # Subject components (shared by CA/client certificates)
 subj_c     = AT

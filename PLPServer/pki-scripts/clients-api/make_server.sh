@@ -1,7 +1,8 @@
 #!/bin/bash
 #
 # make_server.sh – creates a server certificate (e.g. for nginx or an MQTT
-# broker) and signs it with the central CA.
+# broker) and signs it with the intermediate (ca.<dname>). The .crt also
+# contains the intermediate and the root, because a client knows only the root.
 #
 # Usage: ./make_server.sh
 #
@@ -10,7 +11,7 @@
 #
 set -euo pipefail
 cd "$(dirname "$0")"
-source ./common.sh
+source ../common.sh
 
 DNAME=$(resolve_dname)
 derive_ca_paths
@@ -43,6 +44,8 @@ openssl x509 -req -sha256 -in "${CN}.csr" \
     -CA "$CA_PEM" -CAkey "$CA_KEY" -CAcreateserial \
     -out "${CN}.crt" -days "$DURATION" \
     -extensions v3_req -extfile <(echo "$SERVER_EXT")
+
+cat "$CA_PEM" >> "${CN}.crt"
 
 mkdir -p ./server
 cp "${CN}.key" "${CN}.crt" ./server/

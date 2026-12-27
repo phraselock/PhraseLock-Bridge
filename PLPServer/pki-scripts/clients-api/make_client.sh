@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # make_client.sh – creates the ONE bootstrap client certificate (mTLS) and
-# signs it with the central CA.
+# signs it with the intermediate (ca.<dname>).
 #
 # This script is only meant for the initial, manually installed .p12: it
 # authenticates the client once against an API, which then itself
@@ -21,7 +21,7 @@
 #
 set -euo pipefail
 cd "$(dirname "$0")"
-source ./common.sh
+source ../common.sh
 
 DNAME=$(resolve_dname)
 derive_ca_paths

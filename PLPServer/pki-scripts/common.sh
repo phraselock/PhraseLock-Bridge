@@ -1,9 +1,11 @@
 #!/bin/bash
 #
-# common.sh – shared functions for the PKI scripts.
+# common.sh – shared functions for the PKI scripts of clients-api and
+# clients-mqtt.
 #
-# Sourced by make_ca.sh / make_server.sh / make_client.sh. Not meant to be
-# executed on its own.
+# Sourced by make_ca.sh / make_intermediate.sh / make_server.sh /
+# make_client.sh. Not meant to be executed on its own. The current directory
+# must be the one of the area, that is where pki.conf.txt and CA/ are.
 #
 set -euo pipefail
 
@@ -46,7 +48,7 @@ require_file() {
 # so it also runs on failure and cleans up partial results.
 cleanup_tmp() {
   local pattern="$1"
-  rm -f "${pattern}.key" "${pattern}.csr" "${pattern}.crt" "${pattern}.p12" "${pattern}.pem" 2>/dev/null || true
+  rm -f "${pattern}.key" "${pattern}.csr" "${pattern}.crt" "${pattern}.p12" "${pattern}.pem" "${pattern}.pkcs8.key" 2>/dev/null || true
 }
 
 # Returns "IP:<dname>" for IPv4 addresses, otherwise "DNS:<dname>" – used
@@ -85,10 +87,38 @@ resolve_dname() {
 
 # Derives the CA file paths from the global $DNAME. Must be called after
 # DNAME has been set (via resolve_dname).
+#
+#   ca.<dname>.key    key of the intermediate, signs the certificates
+#   ca.<dname>.pem    the intermediate, followed by its root
+#   root.<dname>.key  key of the root, protected by a password. Only needed to
+#                     renew the intermediate, so it does not have to stay here
+#   root.<dname>.pem  the root
 derive_ca_paths() {
   CANAME="ca.${DNAME}"
   CA_KEY="${CA_DIR}/${CANAME}.key"
   CA_PEM="${CA_DIR}/${CANAME}.pem"
+  ROOT_KEY="${CA_DIR}/root.${DNAME}.key"
+  ROOT_PEM="${CA_DIR}/root.${DNAME}.pem"
+}
+
+# Subject of a certificate with the given CN, the rest from pki.conf.txt.
+subject_for() {
+  echo "/C=${SUBJ_C}/ST=${SUBJ_ST}/L=${SUBJ_L}/OU=${SUBJ_OU}/O=${SUBJ_O}/CN=$1/emailAddress=${SUBJ_EMAIL}"
+}
+
+# Asks for the password of the root key and exports it as ROOT_PASS, unless
+# the caller (install.sh) has already set it. With "new" it is asked twice.
+ask_root_pass() {
+  local again
+  if [[ -z "${ROOT_PASS:-}" ]]; then
+    read -rsp "Password of the root key: " ROOT_PASS; echo >&2
+    if [[ "${1:-}" == "new" ]]; then
+      read -rsp "Repeat the password: " again; echo >&2
+      [[ "$ROOT_PASS" == "$again" ]] || { echo "Error: the passwords do not match." >&2; exit 1; }
+    fi
+  fi
+  [[ -n "$ROOT_PASS" ]] || { echo "Error: the password must not be empty." >&2; exit 1; }
+  export ROOT_PASS
 }
 
 # ---------------------------------------------------------------------------
@@ -97,6 +127,7 @@ derive_ca_paths() {
 # ---------------------------------------------------------------------------
 EC_CURVE=$(cfg ec_curve)
 DURATION=$(cfg duration)
+DURATION_ROOT=$(cfg duration_root)
 CA_DIR=$(cfg ca_dir)
 
 SUBJ_C=$(cfg subj_c)

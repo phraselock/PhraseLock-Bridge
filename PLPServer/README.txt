@@ -63,6 +63,30 @@ Importing on Mac:
     certificates; the System keychain is shared machine-wide and needs
     admin rights.
 
+Root keys:
+  The CAs for the API and for MQTT each consist of a root and an
+  intermediate. The intermediate signs the certificates and stays on this
+  server. The key of the root is only needed to renew the intermediate
+  (after about 10 years) and should not stay here:
+
+    /opt/phraselock/pki-scripts/clients-api/CA/root.__DNAME__.key
+    /opt/phraselock/pki-scripts/clients-mqtt/CA/root.mqtt_8883.key
+
+  Copy both files to a safe place, for example a USB stick, then delete them
+  here. They are protected by the password entered during the installation,
+  which is not stored on this server. The files root.*.pem stay.
+
+  Renewing, as root, with the path to the copied file:
+
+    cd /opt/phraselock/pki-scripts/clients-api
+    ./make_intermediate.sh <root key file>
+    cd /opt/phraselock/pki-scripts/clients-mqtt
+    ./make_intermediate.sh 8883 <root key file>
+
+  PCs and phones need no new certificate for this.
+  (Servers installed with v0.3.0 or earlier have one CA without a root;
+  these files and scripts do not exist there.)
+
 MQTT broker login:
   Username: __MQTT_USER__
   Password: see credentials.txt next to this file.
