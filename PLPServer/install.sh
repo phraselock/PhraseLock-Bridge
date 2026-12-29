@@ -611,9 +611,8 @@ manual steps. Both are explained in /opt/phraselock/README.txt.
 1) Import the client certificate (.p12) on any PC/Mac that needs
    API access. Path, password and store-location all matter.
 
-2) plp-admin needs a plp-core JWT, otherwise the certificate API
-   refuses requests. Request one from PhraseLock and enter it as
-   pl.core.jwt in /opt/phraselock/admin/application.properties." 16 74
+2) Request the licence token, otherwise no device gets a certificate.
+   It is free: open the admin UI of plp-admin, page \"Licence\"." 15 74
 
 # Only after new CAs were created. A dialog of its own for the same reason as
 # above. Nothing is deleted automatically: whether the copies are safe is for

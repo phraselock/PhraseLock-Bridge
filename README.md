@@ -380,7 +380,7 @@ flowchart TD
    downloads `install.sh` from that **release tag** (not from `main`, so a later commit cannot change what a
    given PhraseLock-Bridge release installs) and runs it. The MQTT URL, user and password just created are passed
    as defaults (`PLP_ADMIN_MQTT_URL`, `PLP_ADMIN_MQTT_USER`, `PLP_ADMIN_MQTT_PASS`).
-3. The plp-admin installer asks its own questions (port, KeePass, plp-core JWT, MQTT, ...; the MQTT dialogs
+3. The plp-admin installer asks its own questions (port, KeePass, licence token, MQTT, ...; the MQTT dialogs
    come pre-filled), installs Java 21 and the service user, downloads the JAR from the same release, links the CA
    keys from `pki-scripts` into `certs/CA/service`, writes the configuration, adds the `/admin/` block to nginx and
    starts the `plp-admin` service. An older `plp-custom`/`plp-backend` service is stopped and disabled after asking;
@@ -392,12 +392,17 @@ plp-admin can also be installed or updated on its own with the one-liner in the
 is the "plp-admin" block near the end of `PLPServer/install.sh`.
 
 > [!WARNING]
-> **plp-admin needs a `pl.core.jwt` from plp-core.** The plp-admin setup
-> dialog (run at the end of this install) asks for it; it may stay empty,
-> but then the certificate API refuses requests. A JWT is free, but not
-> self-service — you have to request it from PhraseLock. Enter it as
-> `pl.core.jwt` in `/opt/phraselock/admin/application.properties`, then
-> `systemctl restart plp-admin`. See `/opt/phraselock/README.txt`.
+> **plp-admin needs a licence token (`pl.core.jwt`).** Without it no device
+> gets a certificate. Leave the question of the setup dialog empty and request
+> the token after the installation, free of charge, in the admin UI on the page
+> **Licence** (`https://<your domain>/admin/licence`): it shows the lines for
+> `/opt/phraselock/admin/application.properties`. Then
+> `systemctl restart plp-admin`. The steps are in `/opt/phraselock/README.txt`.
+>
+> PhraseLock checks the domain at `/api/mqtt/v1/validate/domain`. Servers
+> installed with v0.4.0 or earlier answer there with 403: run the installer
+> again, or copy the `location` for this address from
+> [phraselock.conf](PLPServer/etc/nginx/sites-available/phraselock.conf).
 
 > [!WARNING]
 > **Import the bootstrap client `.p12` to the exact store/location**

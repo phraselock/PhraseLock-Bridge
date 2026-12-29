@@ -8,17 +8,23 @@ certificate needed to access this server's API (phraselock.conf, mTLS on
 port 443).
 
 ============================================================
-!! ACTION REQUIRED: plp-core JWT (application.properties) !!
+!! ACTION REQUIRED: request the licence token !!
 ============================================================
-plp-admin needs a JWT from plp-core. If you left it empty in the plp-admin
-setup dialog, the certificate API refuses requests until one is set. A JWT
-is free, but not self-service — you have to request it from PhraseLock.
-Enter it as
+plp-admin needs a licence token (JWT) from PhraseLock. Without it no PC,
+Mac or phone gets a certificate. It is free, you request it yourself:
 
-    /opt/phraselock/admin/application.properties
-    pl.core.jwt=...
+  1. Import the client certificate (see below) on your computer: the admin
+     UI asks for it.
+  2. Open https://__DNAME__/admin/licence and sign in with the admin token
+     from /opt/phraselock/admin/admin-setup.txt.
+  3. Enter organisation, email and the domain __DNAME__, then
+     "Request token". PhraseLock checks that the domain belongs to this
+     server, so it must be reachable from the internet on port 443.
+  4. Copy the three lines shown (pl.core.jwt, pl.core.jwt.ec.pub.x and .y),
+     replace or add them under Configuration > Application, and save.
+  5. Restart plp-admin:  systemctl restart plp-admin
 
-and restart plp-admin (systemctl restart plp-admin), or re-run install.sh.
+If this server already has a token, nothing has to be done.
 
 The client certificate bundle:
 
@@ -98,4 +104,4 @@ MQTT broker login:
 Everything else this install produced (client CA, MQTT CA, Let's Encrypt
 server certificate, nginx, mosquitto, plp-admin) is already wired up
 automatically, including certificate auto-renewal — no further
-manual steps needed beyond this certificate import.
+manual steps needed beyond this certificate import and the licence token.
