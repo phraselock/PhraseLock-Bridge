@@ -537,7 +537,7 @@ MOSQUITTO_STATUS="mosquitto installed and restarted, listening on 8883 for '${DN
 # The MQTT login created above is passed on as defaults for its dialogs.
 command -v curl >/dev/null 2>&1 || { DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y curl; }
 
-ADMIN_REPO="phraselock/plp-admin"
+ADMIN_REPO="phraselock/PhraseLock-Admin"
 ADMIN_TAG=$(curl -fsSL "https://api.github.com/repos/${ADMIN_REPO}/releases/latest" 2>/dev/null \
   | grep '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' || true)
 ADMIN_INSTALLER=$(mktemp)

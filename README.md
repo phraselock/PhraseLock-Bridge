@@ -279,7 +279,7 @@ root, mosquitto would also accept the certificates of the API.
   copy of the older scripts, also when `install.sh` runs again.
   `PLPServer/ca_to_root.sh` makes this CA the root and adds an
   intermediate; no device needs a new certificate. The steps are in
-  [Adding an intermediate to an existing server](https://github.com/phraselock/plp-admin/blob/main/docs/certificates.md#adding-an-intermediate-to-an-existing-server).
+  [Adding an intermediate to an existing server](https://github.com/phraselock/PhraseLock-Admin/blob/main/docs/certificates.md#adding-an-intermediate-to-an-existing-server).
 - **Proxy CA**: still a single CA without an intermediate.
 
 The scripts in `pki-scripts` are short and only call `openssl`: everything they
@@ -331,7 +331,7 @@ Installs the customer-facing stack: nginx (mTLS-protected API reverse
 proxy) and mosquitto (MQTT broker with client-certificate trust store),
 both getting their server TLS certificate from Let's Encrypt via `certbot`
 (auto-renewing, systemd timer + deploy hooks — see "Certificate flow"
-above), plus [`plp-admin`](https://github.com/phraselock/plp-admin) (Java 21 service: device API and admin UI, installed as a systemd unit by its own installer, which PLPServer runs at the end).
+above), plus [PhraseLock-Admin](https://github.com/phraselock/PhraseLock-Admin) (`plp-admin`, Java 21 service: device API and admin UI, installed as a systemd unit by its own installer, which PLPServer runs at the end).
 Also generates this device's own client-certificate PKI: a CA for API
 access (with a bootstrap `.p12` for a PC/Mac) and a separate CA for MQTT
 broker access — kept apart on purpose, so a certificate for one can never
@@ -376,7 +376,7 @@ flowchart TD
 ```
 
 1. PLPServer sets up everything the service sits on: CAs, certificates, nginx, mosquitto, and the MQTT login.
-2. At the end it looks up the latest [plp-admin release](https://github.com/phraselock/plp-admin/releases/latest),
+2. At the end it looks up the latest [PhraseLock-Admin release](https://github.com/phraselock/PhraseLock-Admin/releases/latest),
    downloads `install.sh` from that **release tag** (not from `main`, so a later commit cannot change what a
    given PhraseLock-Bridge release installs) and runs it. The MQTT URL, user and password just created are passed
    as defaults (`PLP_ADMIN_MQTT_URL`, `PLP_ADMIN_MQTT_USER`, `PLP_ADMIN_MQTT_PASS`).
@@ -388,7 +388,7 @@ flowchart TD
 4. nginx then forwards `/api/…` (`phraselock.conf`) and `/admin/` (`plp-admin.conf`) to plp-admin on port 7070.
 
 plp-admin can also be installed or updated on its own with the one-liner in the
-[plp-admin README](https://github.com/phraselock/plp-admin#installation-debian--raspberry-pi-os). The code for step 2
+[PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#installation-debian--raspberry-pi-os). The code for step 2
 is the "plp-admin" block near the end of `PLPServer/install.sh`.
 
 > [!WARNING]
