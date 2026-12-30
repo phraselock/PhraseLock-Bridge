@@ -615,6 +615,16 @@ ${MQTT_CRL_STATUS}
 See /opt/phraselock/README.txt for how to import the client certificate,
 and /opt/phraselock/credentials.txt for its password." 30 78
 
+# The admin token, as long as it is accepted for the login
+ADMIN_LOGIN_NOTE=""
+ADMIN_PROPS=/opt/phraselock/admin/application.properties
+if [[ -f "$ADMIN_PROPS" ]] && ! grep -q "^admin.login.token=false" "$ADMIN_PROPS"; then
+  ADMIN_LOGIN_NOTE="
+Admin token for the login:
+  $(grep "^admin.token=" "$ADMIN_PROPS" | cut -d= -f2- | tr -d '\r')
+"
+fi
+
 # A second, separate, deliberately short dialog for the two post-install
 # action items — NOT appended to the summary above. That summary is a wall
 # of "already existed / reused" status lines long enough to scroll off a
@@ -627,14 +637,17 @@ and /opt/phraselock/credentials.txt for its password." 30 78
 # inlined here (only referenced via README.txt) since a long domain-based
 # path can overflow this fixed-width dialog with no wrap point.
 "$DIALOG" --title "PLP Server Setup — Installation successful" --msgbox \
-"Installation successful — but NOT fully usable yet without these two
-manual steps. Both are explained in /opt/phraselock/README.txt.
+"Installation successful. The rest is done in the browser:
 
-1) Import the client certificate (.p12) on any PC/Mac that needs
-   API access. Path, password and store-location all matter.
+  https://${DNAME}/admin/setup
+${ADMIN_LOGIN_NOTE}
+The page shows what is still to be done:
 
-2) Request the licence token, otherwise no device gets a certificate.
-   It is free: open the admin UI of plp-admin, page \"Licence\"." 15 74
+1) Request the licence token, otherwise no device gets a certificate.
+   It is free.
+
+2) Download the client certificate (.p12) and import it on every PC
+   and Mac that needs API access, see /opt/phraselock/README.txt." 22 76
 
 # Only after new CAs were created. A dialog of its own for the same reason as
 # above. Nothing is deleted automatically: whether the copies are safe is for

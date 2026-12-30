@@ -13,16 +13,16 @@ port 443).
 plp-admin needs a licence token (JWT) from PhraseLock. Without it no PC,
 Mac or phone gets a certificate. It is free, you request it yourself:
 
-  1. Import the client certificate (see below) on your computer: the admin
-     UI asks for it.
-  2. Open https://__DNAME__/admin/licence and sign in with the admin token
-     from /opt/phraselock/admin/admin-setup.txt.
+  1. Open https://__DNAME__/admin/setup and sign in with the admin token
+     from /opt/phraselock/admin/admin-setup.txt. The page shows everything
+     that is still to be done.
+  2. Open the page Licence.
   3. Enter organisation, email and the domain __DNAME__, then
      "Request token". PhraseLock checks that the domain belongs to this
      server, so it must be reachable from the internet on port 443.
   4. Copy the three lines shown (pl.core.jwt, pl.core.jwt.ec.pub.x and .y),
      replace or add them under Configuration > Application, and save.
-  5. Restart plp-admin:  systemctl restart plp-admin
+  5. Restart plp-admin with the button on the page Setup.
 
 If this server already has a token, nothing has to be done.
 
@@ -46,7 +46,9 @@ be present. Import it to the wrong store/location (see below) and the
 app's search will simply find nothing, with no obvious error pointing
 back to the import step.
 
-Fetch it via SCP — from the PC/Mac/Windows machine that needs it (Windows
+Download it in the admin UI: https://__DNAME__/admin/setup
+
+Or fetch it via SCP — from the PC/Mac/Windows machine that needs it (Windows
 10/11 ships scp.exe out of the box; in PowerShell use "curl.exe"/"scp.exe"
 explicitly, since plain "curl"/"scp" may be aliased to something else):
 

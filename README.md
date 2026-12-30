@@ -111,7 +111,7 @@ certificate/key never has to exist twice.
 │   │   │   ├── ca.intermediate.<dname>.pem   (intermediate + root)
 │   │   │   └── ca.intermediate.<dname>.srl
 │   │   └── <dname>/
-│   │       ├── <dname>.p12         (bootstrap client cert for PC/Mac import)
+│   │       ├── <dname>.p12         (bootstrap client cert for PC/Mac import; readable for plp-admin, download on its page Setup)
 │   │       ├── <dname>.pem
 │   │       └── <dname>.key
 │   └── clients-mqtt/
@@ -391,6 +391,10 @@ flowchart TD
    restarts it: not earlier, because Mosquitto does not start without the file.
 5. nginx then forwards `/api/…` (`phraselock.conf`) and `/admin/` (`plp-admin.conf`) to plp-admin on port 7070.
 
+After the installation everything continues in the browser: `https://<your domain>/admin/setup` shows what is still to be done and
+offers the client certificate (`.p12`) for download. Only the root keys have to be copied and deleted on the server.
+`/admin/` needs no client certificate, only the login; plp-admin can require one (`admin.client.certificate`), see its README.
+
 plp-admin can also be installed or updated on its own with the one-liner in the
 [PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#installation-debian--raspberry-pi-os). The code for step 2
 is the "plp-admin" block near the end of `PLPServer/install.sh`.
@@ -400,8 +404,8 @@ is the "plp-admin" block near the end of `PLPServer/install.sh`.
 > gets a certificate. Request
 > the token after the installation, free of charge, in the admin UI on the page
 > **Licence** (`https://<your domain>/admin/licence`): it shows the lines for
-> `/opt/phraselock/admin/application.properties`. Then
-> `systemctl restart plp-admin`. The steps are in `/opt/phraselock/README.txt`.
+> `/opt/phraselock/admin/application.properties`. Then restart plp-admin with
+> the button on the page **Setup**. The steps are in `/opt/phraselock/README.txt`.
 >
 > PhraseLock checks the domain at `/api/mqtt/v1/validate/domain`. Servers
 > installed with v0.4.0 or earlier answer there with 403: run the installer
