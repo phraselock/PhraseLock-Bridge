@@ -85,7 +85,7 @@ FQDN_RE='^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$'
 # can capture the input.
 while :; do
   if ! DNAME=$("$DIALOG" --title "PLP Server Setup" \
-    --inputbox "Public domain name (FQDN) of this server.\n\nMust already point here via DNS (A/AAAA record) — Let's Encrypt validates ownership over HTTP on port 80 before issuing the certificate:" 14 70 \
+    --inputbox "Enter the domain name of this server.\nExample: plp.example.com\n\nThe domain must already point to this server (DNS).\nPort 80 must be reachable from the internet." 13 70 \
     "$DNAME_DEFAULT" \
     3>&1 1>&2 2>&3); then
     echo "Aborted (Cancel/Esc)." >&2
@@ -116,18 +116,21 @@ rm -f "${PKI_CONF}.bak"
 
 # --- Let's Encrypt contact e-mail ------------------------------------------
 #
-# Used only for certbot's expiry/problem notifications, not for the CA/client
-# certificate subject — defaults to the PKI's subj_email so most installs
-# don't need to type anything here.
-CURRENT_LE_EMAIL=$(grep "^[[:space:]]*subj_email[[:space:]]*=" "$PKI_CONF" | head -n1 | cut -d'=' -f2- | tr -d '\r' | xargs)
-if ! LE_EMAIL=$("$DIALOG" --title "PLP Server Setup" \
-    --inputbox "E-mail address for Let's Encrypt renewal/expiry notices:" 10 65 \
-    "$CURRENT_LE_EMAIL" \
-    3>&1 1>&2 2>&3); then
-  echo "Aborted (Cancel/Esc)." >&2
-  exit 1
-fi
-LE_EMAIL=$(strip_cr "$LE_EMAIL")
+# Only used to request the certificate, so not asked if there is one already.
+LE_LIVE_DIR="/etc/letsencrypt/live/${DNAME}"
+LE_EMAIL=""
+while [[ ! -f "${LE_LIVE_DIR}/fullchain.pem" ]]; do
+  if ! LE_EMAIL=$("$DIALOG" --title "PLP Server Setup" \
+      --inputbox "Enter your e-mail address.\n\nLet's Encrypt uses it for your certificate account." 11 65 \
+      "$LE_EMAIL" \
+      3>&1 1>&2 2>&3); then
+    echo "Aborted (Cancel/Esc)." >&2
+    exit 1
+  fi
+  LE_EMAIL=$(strip_cr "$LE_EMAIL")
+  [[ "$LE_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] && break
+  "$DIALOG" --title "PLP Server Setup" --msgbox "Please enter a valid e-mail address." 8 60
+done
 
 # New CAs consist of a root and an intermediate (see make_ca.sh).
 # The key of the root is protected by a password, asked for once and used for
@@ -314,7 +317,6 @@ if [[ ! -x /opt/certbot/bin/certbot ]]; then
   ln -sf /opt/certbot/bin/certbot /usr/bin/certbot
 fi
 
-LE_LIVE_DIR="/etc/letsencrypt/live/${DNAME}"
 if [[ -f "${LE_LIVE_DIR}/fullchain.pem" ]]; then
   LE_STATUS="Let's Encrypt certificate already existed for '${DNAME}' — reused, not re-requested."
 else
@@ -417,6 +419,16 @@ ln -sf mosquitto_8883.conf /etc/mosquitto/mosquitto.conf
 
 mkdir -p /etc/mosquitto/conf_8883.d
 cp "$MOSQ_SRC_DIR/conf_8883.d/ssl.conf" /etc/mosquitto/conf_8883.d/ssl.conf
+
+# Revocation list with the certificates of the blocked devices. plp-admin
+# writes it. Mosquitto does not start if the file is missing, so on a new
+# server the line is added at the end, after plp-admin has started.
+MQTT_CRL=/opt/phraselock/admin/certs/mqtt.crl.pem
+use_mqtt_crl() {
+  grep -q "^crlfile" /etc/mosquitto/conf_8883.d/ssl.conf \
+    || printf '\ncrlfile %s\n' "$MQTT_CRL" >> /etc/mosquitto/conf_8883.d/ssl.conf
+}
+if [[ -f "$MQTT_CRL" ]]; then use_mqtt_crl; fi
 
 # Unlike nginx, mosquitto drops root and runs as its own unprivileged user,
 # so it cannot read Let's Encrypt's privkey.pem in place (root:root 600).
@@ -557,6 +569,15 @@ else
 fi
 rm -f "$ADMIN_INSTALLER"
 
+# plp-admin has written the revocation list when it started, see above.
+if [[ -f "$MQTT_CRL" ]]; then
+  use_mqtt_crl
+  systemctl restart mosquitto
+  MQTT_CRL_STATUS="MQTT revocation list active."
+else
+  MQTT_CRL_STATUS="WARNING: no MQTT revocation list, blocked devices can still connect. Check /var/log/plp-admin.log, then re-run install.sh."
+fi
+
 # Overwrite the generic README/credentials copied earlier with ones resolved
 # to this server's actual values. Kept as two separate files on purpose —
 # README.txt is documentation and safe to show/share, credentials.txt holds
@@ -589,9 +610,10 @@ ${MOSQUITTO_STATUS}
 ${MQTT_PASSWD_STATUS}
 
 ${ADMIN_STATUS}
+${MQTT_CRL_STATUS}
 
 See /opt/phraselock/README.txt for how to import the client certificate,
-and /opt/phraselock/credentials.txt for its password." 28 78
+and /opt/phraselock/credentials.txt for its password." 30 78
 
 # A second, separate, deliberately short dialog for the two post-install
 # action items — NOT appended to the summary above. That summary is a wall

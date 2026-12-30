@@ -100,6 +100,7 @@ certificate/key never has to exist twice.
 /opt/phraselock/
 ├── README.txt
 ├── credentials.txt
+├── restart-mosquitto.sh             (run by plp-mosquitto-restart.path when plp-admin asks for it)
 ├── pki-scripts/
 │   ├── clients-api/                 (client certs only — see "Certificate flow" below)
 │   │   ├── pki.conf.txt, common.sh, make_ca.sh, make_intermediate.sh, make_server.sh, make_client.sh
@@ -155,7 +156,7 @@ certificate/key never has to exist twice.
 /etc/mosquitto/
 ├── mosquitto_8883.conf
 ├── mosquitto.conf → mosquitto_8883.conf
-├── conf_8883.d/ssl.conf
+├── conf_8883.d/ssl.conf             (its crlfile: /opt/phraselock/admin/certs/mqtt.crl.pem, written by plp-admin)
 ├── certs/
 │   ├── fullchain.pem, privkey.pem   (own copy — mosquitto can't read /etc/letsencrypt in place)
 │   ├── server.crt → fullchain.pem
@@ -166,6 +167,7 @@ certificate/key never has to exist twice.
 └── .passwd_8883
 
 /etc/systemd/system/plp-admin.service → /opt/phraselock/admin/plp-admin.service
+/etc/systemd/system/plp-mosquitto-restart.{path,service}   (written by the plp-admin installer)
 ```
 
 Note what's *not* here: an `/etc/nginx/certs/<dname>.crt`-style self-signed server certificate. `pki-scripts/clients-api/` still ships `make_server.sh` (for a fully self-signed, no-public-DNS fallback — see "Certificate flow" below), but `install.sh` no longer calls it; nginx's and mosquitto's `server.crt`/`server.key` come exclusively from Let's Encrypt now.
@@ -354,7 +356,7 @@ cd PLPServer
 Asks once for the server's public **domain name** (must already resolve
 here via DNS — Let's Encrypt validates ownership over port 80 before
 issuing the certificate; a bare IP address no longer works, unlike before),
-an e-mail address for Let's Encrypt renewal notices, an MQTT broker
+an e-mail address for the Let's Encrypt account, an MQTT broker
 username/password, a password to protect the generated client `.p12`, and a
 password for the root keys of the two CAs (not stored on the server).
 See `/opt/phraselock/README.txt` afterward for how to import the `.p12`
@@ -380,12 +382,14 @@ flowchart TD
    downloads `install.sh` from that **release tag** (not from `main`, so a later commit cannot change what a
    given PhraseLock-Bridge release installs) and runs it. The MQTT URL, user and password just created are passed
    as defaults (`PLP_ADMIN_MQTT_URL`, `PLP_ADMIN_MQTT_USER`, `PLP_ADMIN_MQTT_PASS`).
-3. The plp-admin installer asks its own questions (port, KeePass, licence token, MQTT, ...; the MQTT dialogs
+3. The plp-admin installer asks its own questions (port, KeePass, MQTT, ...; the MQTT dialogs
    come pre-filled), installs Java 21 and the service user, downloads the JAR from the same release, links the CA
    keys from `pki-scripts` into `certs/CA/service`, writes the configuration, adds the `/admin/` block to nginx and
    starts the `plp-admin` service. An older `plp-custom`/`plp-backend` service is stopped and disabled after asking;
    nothing is deleted.
-4. nginx then forwards `/api/…` (`phraselock.conf`) and `/admin/` (`plp-admin.conf`) to plp-admin on port 7070.
+4. plp-admin writes the revocation list with the blocked devices when it starts. PLPServer then adds it to Mosquitto (`crlfile`) and
+   restarts it: not earlier, because Mosquitto does not start without the file.
+5. nginx then forwards `/api/…` (`phraselock.conf`) and `/admin/` (`plp-admin.conf`) to plp-admin on port 7070.
 
 plp-admin can also be installed or updated on its own with the one-liner in the
 [PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#installation-debian--raspberry-pi-os). The code for step 2
@@ -393,7 +397,7 @@ is the "plp-admin" block near the end of `PLPServer/install.sh`.
 
 > [!WARNING]
 > **plp-admin needs a licence token (`pl.core.jwt`).** Without it no device
-> gets a certificate. Leave the question of the setup dialog empty and request
+> gets a certificate. Request
 > the token after the installation, free of charge, in the admin UI on the page
 > **Licence** (`https://<your domain>/admin/licence`): it shows the lines for
 > `/opt/phraselock/admin/application.properties`. Then

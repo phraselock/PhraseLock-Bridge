@@ -49,6 +49,8 @@ if [[ -d /opt/phraselock/admin ]]; then
 This cannot be undone." 14 70; then
     systemctl stop plp-admin 2>/dev/null || true
     systemctl disable plp-admin >/dev/null 2>&1 || true
+    systemctl disable --now plp-mosquitto-restart.path >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/plp-mosquitto-restart.{path,service} /opt/phraselock/restart-mosquitto.sh
     rm -f /etc/systemd/system/plp-admin.service /etc/nginx/phraselock.d/plp-admin.conf /etc/nginx/phraselock.d/plp-webauthn.conf
     systemctl daemon-reload
     rm -rf /opt/phraselock/admin
