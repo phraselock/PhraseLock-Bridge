@@ -10,6 +10,9 @@ server and a transport method you trust.
 Run install.sh from the unpacked package. The one-line installation with
 curl does not work for PLPProxyClient, because certs-in/ is still empty then.
 
+Your own device needs no open ports, but it must be able to reach port 7000
+of the public server.
+
 The installer needs wget. If it is missing: sudo apt install -y wget
 
 Step 1 — Copy exactly these three files onto THIS device, into certs-in/.

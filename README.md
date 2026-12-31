@@ -44,7 +44,7 @@ In any other place PhraseLockPort does not find it, and there is no clear error 
 
 ## No fixed public IP
 
-You also need a small server with a public IP. The domain points to **that** server. The public server needs incoming TCP ports **80, 443, 8883 and 7000** (tunnel).
+You also need a small server with a public IP. The domain points to **that** server. The public server needs incoming TCP ports **80, 443, 8883 and 7000** (tunnel). Your own device needs no open ports, but it must be able to reach port 7000 of the public server.
 
 Keep this order, the certificate for your domain is requested through the tunnel:
 
