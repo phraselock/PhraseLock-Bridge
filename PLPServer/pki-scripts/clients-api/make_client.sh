@@ -40,7 +40,7 @@ fi
 
 trap 'cleanup_tmp "$CN"' EXIT
 
-client_subject="/C=${SUBJ_C}/ST=${SUBJ_ST}/L=${SUBJ_L}/OU=${SUBJ_OU}/O=${SUBJ_O}/CN=${CN}/emailAddress=${SUBJ_EMAIL}"
+client_subject=$(subject_for "$CN")
 
 CLIENT_EXT=$(cat <<EOF
 [ client_cert ]
@@ -52,7 +52,7 @@ EOF
 
 openssl ecparam -name "$EC_CURVE" -genkey -noout -out "${CN}.key"
 
-openssl req -new -sha256 -key "${CN}.key" -out "${CN}.csr" -subj "$client_subject"
+openssl req -new -utf8 -sha256 -key "${CN}.key" -out "${CN}.csr" -subj "$client_subject"
 
 openssl x509 -req -sha256 -in "${CN}.csr" \
     -CA "$CA_PEM" -CAkey "$CA_KEY" -CAcreateserial \

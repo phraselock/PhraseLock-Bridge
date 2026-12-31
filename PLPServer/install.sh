@@ -132,6 +132,46 @@ while [[ ! -f "${LE_LIVE_DIR}/fullchain.pem" ]]; do
   "$DIALOG" --title "PLP Server Setup" --msgbox "Please enter a valid e-mail address." 8 60
 done
 
+# Company for the certificates. Only asked if a CA is created: it is part of the
+# CAs and cannot be changed later. Deliberately without a default, a default
+# would be confirmed unread. Written to both pki.conf.txt, a repeated run after
+# an abort offers it again.
+COMPANY_MAX=64   # limit for the organization in a certificate (RFC 5280)
+ask_company() {
+  [[ -z "${COMPANY:-}" ]] || return 0
+  local value conf escaped
+  value=$(grep "^[[:space:]]*subj_o[[:space:]]*=" "$PKI_CONF" | head -n1 | cut -d'=' -f2- | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' || true)
+  while :; do
+    if ! value=$("$DIALOG" --title "PLP Server Setup" \
+      --inputbox "Enter the name of your company.\nExample: Example Ltd\n\nIt appears in all certificates and cannot be changed later." 12 66 \
+      "$value" \
+      3>&1 1>&2 2>&3); then
+      echo "Aborted (Cancel/Esc)." >&2
+      exit 1
+    fi
+    value=$(strip_cr "$value" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+    if [[ -z "$value" ]]; then
+      "$DIALOG" --title "PLP Server Setup" --msgbox "Please enter the name of your company." 8 60
+      continue
+    fi
+    if (( ${#value} > COMPANY_MAX )); then
+      "$DIALOG" --title "PLP Server Setup" --msgbox "The name is too long, at most ${COMPANY_MAX} characters are possible." 8 60
+      continue
+    fi
+    if ! printf '%s' "$value" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+      "$DIALOG" --title "PLP Server Setup" --msgbox "The name contains characters this terminal does not send correctly. Please enter it without special characters." 9 60
+      value=""
+      continue
+    fi
+    break
+  done
+  COMPANY="$value"
+  escaped=$(printf '%s' "$COMPANY" | sed 's/[&|\\]/\\&/g')
+  for conf in "$PKI_CONF" "$PKI_DIR/clients-mqtt/pki.conf.txt"; do
+    sed -i "s|^\([[:space:]]*subj_o[[:space:]]*=\).*|\1 ${escaped}|" "$conf"
+  done
+}
+
 # New CAs consist of a root and an intermediate (see make_ca.sh).
 # The key of the root is protected by a password, asked for once and used for
 # both CAs below. It is deliberately not written to credentials.txt: the root
@@ -185,6 +225,7 @@ CA_PEM=$(ca_file "$PKI_CLIENTS_API_DIR/CA" "$DNAME")
 if [[ -f "$CA_PEM" ]]; then
   CA_STATUS="CA already existed for '${DNAME}' — reused, not regenerated."
 else
+  ask_company
   ask_root_pass
   ( cd "$PKI_CLIENTS_API_DIR" && ./make_ca.sh )
   CA_PEM=$(ca_file "$PKI_CLIENTS_API_DIR/CA" "$DNAME")
@@ -210,6 +251,7 @@ MQTT_CA_PEM=$(ca_file "$PKI_CLIENTS_MQTT_DIR/CA" "$MQTT_DNAME")
 if [[ -f "$MQTT_CA_PEM" ]]; then
   MQTT_CA_STATUS="MQTT CA already existed for '${MQTT_DNAME}' — reused, not regenerated."
 else
+  ask_company
   ask_root_pass
   ( cd "$PKI_CLIENTS_MQTT_DIR" && ./make_ca.sh "$MQTT_PORT" )
   MQTT_CA_PEM=$(ca_file "$PKI_CLIENTS_MQTT_DIR/CA" "$MQTT_DNAME")
@@ -578,6 +620,20 @@ else
   MQTT_CRL_STATUS="WARNING: no MQTT revocation list, blocked devices can still connect. Check /var/log/plp-admin.log, then re-run install.sh."
 fi
 
+# Link to the page Setup of plp-admin. With the admin token it signs in at once,
+# as long as the token is accepted for the login. A token somebody has chosen
+# with characters that have a meaning in an address is left out.
+ADMIN_LINK="https://${DNAME}/admin/setup"
+ADMIN_LINK_SIGNS_IN=0
+ADMIN_PROPS=/opt/phraselock/admin/application.properties
+if [[ -f "$ADMIN_PROPS" ]] && ! grep -q "^admin.login.token=false" "$ADMIN_PROPS"; then
+  ADMIN_TOKEN=$(grep "^admin.token=" "$ADMIN_PROPS" | head -n1 | cut -d= -f2- | tr -d '\r' || true)
+  if [[ "$ADMIN_TOKEN" =~ ^[A-Za-z0-9._~-]+$ ]]; then
+    ADMIN_LINK="${ADMIN_LINK}?token=${ADMIN_TOKEN}"
+    ADMIN_LINK_SIGNS_IN=1
+  fi
+fi
+
 # Overwrite the generic README/credentials copied earlier with ones resolved
 # to this server's actual values. Kept as two separate files on purpose —
 # README.txt is documentation and safe to show/share, credentials.txt holds
@@ -591,6 +647,7 @@ sed -e "s|__CLIENT_P12_PATH__|${CLIENT_P12_PATH}|g" \
 sed -e "s|__P12_PASSWORD__|${P12_PASSWORD_NOTE}|g" \
     -e "s|__MQTT_USER__|${MQTT_USER}|g" \
     -e "s|__MQTT_PASSWORD__|${MQTT_PASSWORD_NOTE}|g" \
+    -e "s|__ADMIN_LINK__|${ADMIN_LINK}|g" \
     "$SCRIPT_DIR/credentials.txt" > /opt/phraselock/credentials.txt
 chmod 600 /opt/phraselock/credentials.txt
 
@@ -615,16 +672,6 @@ ${MQTT_CRL_STATUS}
 See /opt/phraselock/README.txt for how to import the client certificate,
 and /opt/phraselock/credentials.txt for its password." 30 78
 
-# The admin token, as long as it is accepted for the login
-ADMIN_LOGIN_NOTE=""
-ADMIN_PROPS=/opt/phraselock/admin/application.properties
-if [[ -f "$ADMIN_PROPS" ]] && ! grep -q "^admin.login.token=false" "$ADMIN_PROPS"; then
-  ADMIN_LOGIN_NOTE="
-Admin token for the login:
-  $(grep "^admin.token=" "$ADMIN_PROPS" | cut -d= -f2- | tr -d '\r')
-"
-fi
-
 # A second, separate, deliberately short dialog for the two post-install
 # action items — NOT appended to the summary above. That summary is a wall
 # of "already existed / reused" status lines long enough to scroll off a
@@ -637,17 +684,16 @@ fi
 # inlined here (only referenced via README.txt) since a long domain-based
 # path can overflow this fixed-width dialog with no wrap point.
 "$DIALOG" --title "PLP Server Setup — Installation successful" --msgbox \
-"Installation successful. The rest is done in the browser:
+"Installation successful. The rest is done in the browser.
 
-  https://${DNAME}/admin/setup
-${ADMIN_LOGIN_NOTE}
+The link is shown in the terminal after the last dialog, copy it from there.
 The page shows what is still to be done:
 
 1) Request the licence token, otherwise no device gets a certificate.
    It is free.
 
 2) Download the client certificate (.p12) and import it on every PC
-   and Mac that needs API access, see /opt/phraselock/README.txt." 22 76
+   and Mac that needs API access, see /opt/phraselock/README.txt." 18 78
 
 # Only after new CAs were created. A dialog of its own for the same reason as
 # above. Nothing is deleted automatically: whether the copies are safe is for
@@ -664,3 +710,20 @@ The files are listed in /opt/phraselock/README.txt, section
 \"Root keys\". Without the files or their password the CAs cannot be
 renewed." 16 76
 fi
+
+# The very last output, as plain text after all dialogs: a dialog breaks a long
+# link into lines and is gone after OK. The link stands alone in its line.
+echo
+if [[ "$ADMIN_STATUS" == WARNING* ]]; then
+  echo "$ADMIN_STATUS"
+else
+  echo "Installation successful. Open this link in your browser to continue:"
+  echo
+  echo "$ADMIN_LINK"
+  echo
+  if [[ "$ADMIN_LINK_SIGNS_IN" == 1 ]]; then
+    echo "The link signs you in as administrator, do not pass it on."
+  fi
+  echo "It is also in /opt/phraselock/credentials.txt (readable for root only)."
+fi
+echo

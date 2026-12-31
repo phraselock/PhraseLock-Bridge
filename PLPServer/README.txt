@@ -13,9 +13,9 @@ port 443).
 plp-admin needs a licence token (JWT) from PhraseLock. Without it no PC,
 Mac or phone gets a certificate. It is free, you request it yourself:
 
-  1. Open https://__DNAME__/admin/setup and sign in with the admin token
-     from /opt/phraselock/admin/admin-setup.txt. The page shows everything
-     that is still to be done.
+  1. Open the link the installer has shown at the end. It is also in
+     credentials.txt next to this file and signs you in as administrator.
+     The page shows everything that is still to be done.
   2. Open the page Licence.
   3. Enter organisation, email and the domain __DNAME__, then
      "Request token". PhraseLock checks that the domain belongs to this

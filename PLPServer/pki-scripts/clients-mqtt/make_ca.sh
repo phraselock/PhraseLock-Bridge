@@ -56,7 +56,7 @@ openssl genpkey -algorithm EC -pkeyopt "ec_paramgen_curve:${EC_CURVE}" \
     -aes256 -pass env:ROOT_PASS -out "$ROOT_KEY" 2>/dev/null
 chmod 600 "$ROOT_KEY"
 
-openssl req -new -x509 -sha256 -key "$ROOT_KEY" -passin env:ROOT_PASS \
+openssl req -new -x509 -utf8 -sha256 -key "$ROOT_KEY" -passin env:ROOT_PASS \
     -out "$ROOT_PEM" -days "$DURATION_ROOT" -subj "$(subject_for "${DNAME} Root CA")" \
     -extensions v3_root -config <(echo "$ROOT_EXT")
 chmod 644 "$ROOT_PEM"

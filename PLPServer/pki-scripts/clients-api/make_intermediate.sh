@@ -87,7 +87,7 @@ else
   (umask 077; openssl ecparam -name "$EC_CURVE" -genkey -noout -out "$TMP/new.key")
   # Not just <dname>: make_client.sh uses that name, and a certificate with the
   # name of its issuer is taken for a self-signed one.
-  openssl req -new -sha256 -key "$TMP/new.key" -out "$TMP/new.csr" -subj "$(subject_for "${DNAME} CA")"
+  openssl req -new -utf8 -sha256 -key "$TMP/new.key" -out "$TMP/new.csr" -subj "$(subject_for "${DNAME} CA")"
   sign -req -in "$TMP/new.csr"
   RENEWED=0
 fi

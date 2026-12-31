@@ -121,6 +121,7 @@ certificate/key never has to exist twice.
     ├── plp-admin-X.Y.Z.jar
     ├── plp-admin.jar → plp-admin-X.Y.Z.jar
     ├── application.properties, mqtt.properties, keepass.properties
+    ├── admin-setup.txt              (summary with the admin token; root and plp-admin only, page Setup shows it without the token)
     ├── plp-admin.service
     └── certs/CA/service/
         ├── ca.intermediate.<dname>.pem → /opt/phraselock/pki-scripts/clients-api/CA/ca.intermediate.<dname>.pem
@@ -356,7 +357,9 @@ cd PLPServer
 Asks once for the server's public **domain name** (must already resolve
 here via DNS — Let's Encrypt validates ownership over port 80 before
 issuing the certificate; a bare IP address no longer works, unlike before),
-an e-mail address for the Let's Encrypt account, an MQTT broker
+an e-mail address for the Let's Encrypt account, the name of your company
+(it appears in the CAs and the certificates below them and cannot be changed
+later; only asked when the CAs are created), an MQTT broker
 username/password, a password to protect the generated client `.p12`, and a
 password for the root keys of the two CAs (not stored on the server).
 See `/opt/phraselock/README.txt` afterward for how to import the `.p12`
@@ -391,9 +394,11 @@ flowchart TD
    restarts it: not earlier, because Mosquitto does not start without the file.
 5. nginx then forwards `/api/…` (`phraselock.conf`) and `/admin/` (`plp-admin.conf`) to plp-admin on port 7070.
 
-After the installation everything continues in the browser: `https://<your domain>/admin/setup` shows what is still to be done and
+After the installation everything continues in the browser: the installer ends with a link that signs in with the admin token, also kept in
+`/opt/phraselock/credentials.txt`. The page `https://<your domain>/admin/setup` shows what is still to be done and
 offers the client certificate (`.p12`) for download. Only the root keys have to be copied and deleted on the server.
-`/admin/` needs no client certificate, only the login; plp-admin can require one (`admin.client.certificate`), see its README.
+`/admin/` needs no client certificate at first, only the login. The check is in `/etc/nginx/phraselock.d/plp-admin.conf`, commented out; activate
+it after the certificate is imported, see the README of plp-admin.
 
 plp-admin can also be installed or updated on its own with the one-liner in the
 [PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#installation-debian--raspberry-pi-os). The code for step 2

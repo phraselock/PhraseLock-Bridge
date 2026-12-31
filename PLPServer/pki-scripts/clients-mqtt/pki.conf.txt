@@ -35,13 +35,10 @@ ec_curve   = prime256v1
 duration_root = 7300
 duration      = 3650
 
-# Subject components (shared by CA/client certificates)
-subj_c     = AT
-subj_st    = SZG
-subj_l     = Salzburg
-subj_ou    = R&D
-subj_o     = iPoxo IT GmbH
-subj_email = info@phraselock.at
+# Company in the subject of all certificates (CA/client). install.sh asks for it
+# before it creates the CAs; it cannot be changed afterwards without new CAs.
+# Optional, only used if they are here: subj_c, subj_st, subj_l, subj_ou, subj_email.
+subj_o     =
 
 # OIDs for extendedKeyUsage on client certificates. Two different
 # purposes, hence two different values:

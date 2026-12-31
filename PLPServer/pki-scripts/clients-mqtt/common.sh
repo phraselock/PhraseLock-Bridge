@@ -15,12 +15,18 @@ if [[ ! -f "$PKI_CONFIG" ]]; then
   exit 1
 fi
 
-# Reads a value from the [ metadata ] section of $PKI_CONFIG.
+# Reads a value from the [ metadata ] section of $PKI_CONFIG, empty if it is missing.
+cfg_optional() {
+  { grep "^[[:space:]]*$1[[:space:]]*=" "$PKI_CONFIG" || true; } | head -n1 | cut -d'=' -f2- \
+    | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+}
+
+# The same for a value that is required.
 # Aborts with an error if the key is missing or empty.
 cfg() {
   local key="$1"
   local val
-  val=$(grep "^[[:space:]]*${key}[[:space:]]*=" "$PKI_CONFIG" | head -n1 | cut -d'=' -f2- | xargs)
+  val=$(cfg_optional "$key")
   if [[ -z "$val" ]]; then
     echo "Error: parameter '${key}' missing in ${PKI_CONFIG}" >&2
     exit 1
@@ -107,9 +113,21 @@ derive_ca_paths() {
   ROOT_PEM="${CA_DIR}/root.${DNAME}.pem"
 }
 
+# One component of a subject for "openssl req -utf8 -subj", nothing if the value
+# is empty. The characters \ / + have a meaning for openssl.
+subject_part() {
+  [[ -z "$2" ]] || printf '/%s=%s' "$1" "$(printf '%s' "$2" | sed 's|[\\/+]|\\&|g')"
+}
+
 # Subject of a certificate with the given CN, the rest from pki.conf.txt.
 subject_for() {
-  echo "/C=${SUBJ_C}/ST=${SUBJ_ST}/L=${SUBJ_L}/OU=${SUBJ_OU}/O=${SUBJ_O}/CN=$1/emailAddress=${SUBJ_EMAIL}"
+  subject_part C  "$SUBJ_C"
+  subject_part ST "$SUBJ_ST"
+  subject_part L  "$SUBJ_L"
+  subject_part OU "$SUBJ_OU"
+  subject_part O  "$SUBJ_O"
+  subject_part CN "$1"
+  subject_part emailAddress "$SUBJ_EMAIL"
 }
 
 # Asks for the password of the root key and exports it as ROOT_PASS, unless
@@ -136,9 +154,9 @@ DURATION=$(cfg duration)
 DURATION_ROOT=$(cfg duration_root)
 CA_DIR=$(cfg ca_dir)
 
-SUBJ_C=$(cfg subj_c)
-SUBJ_ST=$(cfg subj_st)
-SUBJ_L=$(cfg subj_l)
-SUBJ_OU=$(cfg subj_ou)
 SUBJ_O=$(cfg subj_o)
-SUBJ_EMAIL=$(cfg subj_email)
+SUBJ_C=$(cfg_optional subj_c)
+SUBJ_ST=$(cfg_optional subj_st)
+SUBJ_L=$(cfg_optional subj_l)
+SUBJ_OU=$(cfg_optional subj_ou)
+SUBJ_EMAIL=$(cfg_optional subj_email)
