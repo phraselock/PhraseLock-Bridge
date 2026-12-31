@@ -4,7 +4,8 @@ Installers for your own PhraseLock server. It connects the PhraseLock app on you
 
 ## What you need
 
-- A server with **Debian 13** or the current **Raspberry Pi OS** (64-bit), as root or with sudo, and no other web server on it
+- A server with **Debian 13** or the current **Raspberry Pi OS** (64-bit), as root or with sudo, and no other web server on it. 
+_Other Debian-based distributions (such as Ubuntu LTS) may also work, but have not yet been tested._
 - A **domain name** with an A record that points to the server, no AAAA record (IPv6)
 - TCP ports **80, 443 and 8883** reachable from the internet
 - Outgoing HTTPS: the server asks `phraselock.net` whether the pairing data of a device is valid
