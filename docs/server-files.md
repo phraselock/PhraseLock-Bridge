@@ -10,7 +10,7 @@ on. Where an entry has a `→`, that file is not real content of its own —
 it's a pointer, reusing the one real file it points to, so the same
 certificate/key never has to exist twice.
 
-**PLPServer** — the customer device (e.g. Raspberry Pi):
+**PLPServer** — your server (e.g. Raspberry Pi):
 
 ```
 /opt/phraselock/
@@ -141,7 +141,7 @@ Note what's *not* here: an `/etc/nginx/certs/<dname>.crt`-style self-signed serv
 /var/log/frps.log
 ```
 
-**PLPProxyClient** — the customer device, alongside `PLPServer` (only
+**PLPProxyClient** — your server, alongside `PLPServer` (only
 needed without a fixed IP):
 
 ```
@@ -162,7 +162,7 @@ needed without a fixed IP):
 
 ## How plp-admin gets installed
 
-plp-admin has its own installer. PLPServer runs it as the last step, so a customer sees one installation, not two:
+plp-admin has its own installer. PLPServer runs it as the last step, so you see one installation, not two:
 
 ```mermaid
 flowchart TD
