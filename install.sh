@@ -43,7 +43,10 @@ if [[ "$NEED_SUDO" == true || ! -t 0 ]]; then
   # this time, not from stdin — freeing stdin up for the terminal (and for
   # sudo's own password prompt, which wants one too).
   if [[ "$NEED_SUDO" == true ]]; then
-    exec sudo bash "$TMP_SELF" "$@" < /dev/tty
+    # Not /dev/tty here: sudo gives the script a terminal of its own (use_pty, the
+    # default on Debian 13) and does not take /dev/tty for the user's terminal.
+    # The dialogs are then shown, but get no input. Standard output is the terminal.
+    exec sudo bash "$TMP_SELF" "$@" <&1
   else
     exec bash "$TMP_SELF" "$@" < /dev/tty
   fi
