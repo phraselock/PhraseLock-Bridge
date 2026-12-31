@@ -2,6 +2,8 @@
 
 Installers for your own PhraseLock server. It connects the PhraseLock app on your smartphone with PhraseLockPort on your computer, and it is required if you want to use KeePass as the source of your credentials. The installers ask a few questions, no configuration files have to be edited.
 
+All documentation, with search: [docs.phraselock.com](https://docs.phraselock.com)
+
 ## What you need
 
 - A server with **Debian 13** or the current **Raspberry Pi OS** (64-bit), as root or with sudo, and no other web server on it. 
