@@ -7,6 +7,76 @@ local testing) — plain question/confirm dialogs, no manual config editing.
 **PhraseLock-bridge** is required if you want run your own Keepass Installation
 as a backend solution.  
 
+## Quick start
+
+Debian or Raspberry Pi OS, as root or with sudo.
+
+### Install
+
+**PLPServer**, the server itself. The domain must already point to it, ports 80, 443 and 8883 must be reachable from the internet:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPServer
+```
+
+Only if your server has [no fixed public IP](#scenario-b--no-fixed-public-ip-behind-nat-or-cgnat):
+
+**PLPProxyServer**, on a small server with a public IP:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPProxyServer
+```
+
+**PLPProxyClient**, next to PLPServer:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPProxyClient
+```
+
+The packages of the [latest release](https://github.com/phraselock/PhraseLock-Bridge/releases/latest) can also be downloaded by hand.
+
+### Update
+
+Run the same command again. Certificates, passwords and data are kept, your answers are offered again.
+
+### Uninstall
+
+```bash
+bash /opt/phraselock/uninstall-PLPServer.sh
+```
+
+It asks whether to remove PLPServer. After that:
+
+| What | Is it removed? |
+|---|---|
+| Configuration of nginx and mosquitto | always |
+| plp-admin with **all its data** (users, passkeys, issued SmartCard certificates) | asked |
+| Let's Encrypt certificate and certbot | asked; keep it if you install again with the same domain |
+| Packages nginx and mosquitto | asked |
+| The CAs in `/opt/phraselock/pki-scripts` | asked; without them **every** certificate issued so far is worthless |
+| `README.txt` and `credentials.txt` in `/opt/phraselock` | as soon as plp-admin and the CAs are removed |
+| Java, the system user `phraselock`, the log `/var/log/plp-admin.log` | no |
+
+The proxy components have their own scripts, they also ask first:
+
+```bash
+bash /opt/phraselock/uninstall-PLPProxyServer.sh
+```
+
+```bash
+bash /opt/phraselock/uninstall-PLPProxyClient.sh
+```
+
+If the file is not there (installed with v1.0.2 or earlier), download it first. For the proxy components replace `PLPServer` in both commands:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/PLPServer/uninstall.sh -o uninstall-PLPServer.sh
+```
+
+```bash
+bash uninstall-PLPServer.sh
+```
+
 ## Goal
 
 Every customer gets a backend that is entirely theirs — running on
@@ -100,6 +170,8 @@ certificate/key never has to exist twice.
 /opt/phraselock/
 ├── README.txt
 ├── credentials.txt
+├── uninstall-PLPServer.sh           (removes everything, see "Quick start")
+├── uninstall-plp-admin.sh           (removes only plp-admin)
 ├── restart-mosquitto.sh             (run by plp-mosquitto-restart.path when plp-admin asks for it)
 ├── pki-scripts/
 │   ├── clients-api/                 (client certs only — see "Certificate flow" below)
@@ -204,6 +276,7 @@ Note what's *not* here: an `/etc/nginx/certs/<dname>.crt`-style self-signed serv
 
 /etc/nginx/nginx.conf                # stream{} forward only — replaces the stock file
 /etc/systemd/system/frps.service → /etc/frp/frps.service
+/opt/phraselock/uninstall-PLPProxyServer.sh
 ```
 
 **PLPProxyClient** — the customer device, alongside `PLPServer` (only
@@ -220,6 +293,7 @@ needed without a fixed IP):
     └── ca.crt                       # from PLPProxyServer's ca.<dname>.pem
 
 /etc/systemd/system/frpc.service → /etc/frp/frpc.service
+/opt/phraselock/uninstall-PLPProxyClient.sh
 ```
 
 ## Certificate flow between installers
@@ -307,27 +381,6 @@ do can be read there and, if needed, changed.
   cancelling an interactive prompt aborts with a clear message instead of
   silently exiting.
 
-## Installation
-
-Each component has its own one-liner. Run the right one on the right machine:
-
-**PLPServer** — customer device (Raspberry Pi or Linux server with a fixed IP):
-```bash
-curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPServer
-```
-
-**PLPProxyServer** — central proxy VPS (only needed without a fixed IP):
-```bash
-curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPProxyServer
-```
-
-**PLPProxyClient** — customer device tunnel client, alongside PLPServer (only needed without a fixed IP):
-```bash
-curl -sSL https://raw.githubusercontent.com/phraselock/PhraseLock-Bridge/main/install.sh | bash -s PLPProxyClient
-```
-
-Individual tarballs for the [latest release](https://github.com/phraselock/PhraseLock-Bridge/releases/latest) are also available if you prefer to download manually.
-
 ## PLPServer
 
 Installs the customer-facing stack: nginx (mTLS-protected API reverse
@@ -401,7 +454,7 @@ offers the client certificate (`.p12`) for download. Only the root keys have to 
 it after the certificate is imported, see the README of plp-admin.
 
 plp-admin can also be installed or updated on its own with the one-liner in the
-[PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#installation-debian--raspberry-pi-os). The code for step 2
+[PhraseLock-Admin README](https://github.com/phraselock/PhraseLock-Admin#quick-start). The code for step 2
 is the "plp-admin" block near the end of `PLPServer/install.sh`.
 
 > [!WARNING]

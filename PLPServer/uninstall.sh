@@ -25,6 +25,17 @@ fi
 
 DIALOG=$(command -v whiptail || command -v dialog)
 
+# Nothing is removed before this question is answered with yes.
+if ! "$DIALOG" --title "PLP Server Uninstall" --defaultno --yesno \
+"Remove PLPServer from this computer?
+
+The configuration of nginx and mosquitto is removed in any case, PCs and phones can no longer connect.
+
+You are asked separately about: plp-admin with its data, the Let's Encrypt certificate, the packages nginx and mosquitto, and the CAs." 15 74; then
+  echo "Nothing was removed."
+  exit 0
+fi
+
 # --- plp-custom (older installations) ----------------------------------
 
 systemctl stop plp-custom 2>/dev/null || true
@@ -54,6 +65,7 @@ This cannot be undone." 14 70; then
     rm -f /etc/systemd/system/plp-admin.service /etc/nginx/phraselock.d/plp-admin.conf /etc/nginx/phraselock.d/plp-webauthn.conf
     systemctl daemon-reload
     rm -rf /opt/phraselock/admin
+    rm -f /opt/phraselock/uninstall-plp-admin.sh
     ADMIN_STATUS="plp-admin removed."
   else
     ADMIN_STATUS="plp-admin kept at /opt/phraselock/admin (still running)."
@@ -155,6 +167,13 @@ This permanently invalidates every certificate issued so far (server, MQTT, clie
   fi
 else
   CA_STATUS="No CA found under /opt/phraselock/pki-scripts — nothing to delete."
+fi
+
+# The passwords in credentials.txt and this script are needed as long as
+# plp-admin or the CAs are still here.
+if [[ ! -d /opt/phraselock/admin && ! -d /opt/phraselock/pki-scripts ]]; then
+  rm -f /opt/phraselock/README.txt /opt/phraselock/credentials.txt /opt/phraselock/uninstall-PLPServer.sh
+  rmdir /opt/phraselock 2>/dev/null || true
 fi
 
 "$DIALOG" --title "PLP Server Uninstall" --msgbox \

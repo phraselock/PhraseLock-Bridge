@@ -90,6 +90,10 @@ fi
 mkdir -p /etc/frp
 cp "$SCRIPT_DIR/README.txt" /etc/frp/README.txt
 
+# The uninstaller stays on the server, this package is gone after a reboot.
+mkdir -p /opt/phraselock
+install -m 755 "$SCRIPT_DIR/uninstall.sh" /opt/phraselock/uninstall-PLPProxyClient.sh
+
 # Unlike PLPServer/PLPProxyServer, this installer does NOT generate its own
 # CA/certs — the client certificate has to be issued by the proxy server's
 # own CA (via make_client_frp.sh over there), then copied into certs-in/

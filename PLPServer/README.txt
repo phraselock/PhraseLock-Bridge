@@ -99,6 +99,17 @@ Root keys:
   (Servers installed with v0.3.0 or earlier have one CA without a root;
   these files and scripts do not exist there.)
 
+Update:
+  Run the one-liner of the installation again. What exists is kept, your
+  answers are offered again.
+
+Uninstall:
+
+    bash /opt/phraselock/uninstall-PLPServer.sh
+
+  Asks before anything is removed, and separately about plp-admin with its
+  data, the Let's Encrypt certificate, the packages and the CAs.
+
 MQTT broker login:
   Username: __MQTT_USER__
   Password: see credentials.txt next to this file.

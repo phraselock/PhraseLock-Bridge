@@ -3,8 +3,7 @@ set -euo pipefail
 
 # Undoes what install.sh set up. Everything here is entirely our own (a
 # manually installed binary + config, no package involved), so unlike
-# PLPServer/PLPProxyServer there's nothing to ask about — it's all removed
-# unconditionally. The issued client certificate is lost in the process;
+# PLPServer/PLPProxyServer there is only one question: whether to remove it. The issued client certificate is lost in the process;
 # reconnecting later needs a fresh one from the proxy server's
 # make_client_frp.sh.
 
@@ -26,11 +25,22 @@ fi
 
 DIALOG=$(command -v whiptail || command -v dialog)
 
+# Nothing is removed before this question is answered with yes.
+if ! "$DIALOG" --title "PLP Proxy Client Uninstall" --defaultno --yesno \
+"Remove PLPProxyClient from this computer?
+
+frpc, its configuration and its client certificate are removed. This server can no longer be reached through the proxy." 11 74; then
+  echo "Nothing was removed."
+  exit 0
+fi
+
 systemctl stop frpc 2>/dev/null || true
 systemctl disable frpc >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/frpc.service
 rm -f /usr/local/bin/frpc
 rm -rf /etc/frp
+rm -f /opt/phraselock/uninstall-PLPProxyClient.sh
+rmdir /opt/phraselock 2>/dev/null || true
 systemctl daemon-reload
 
 "$DIALOG" --title "PLP Proxy Client Uninstall" --msgbox \

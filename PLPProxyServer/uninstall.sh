@@ -27,6 +27,17 @@ fi
 
 DIALOG=$(command -v whiptail || command -v dialog)
 
+# Nothing is removed before this question is answered with yes.
+if ! "$DIALOG" --title "PLP Proxy Server Uninstall" --defaultno --yesno \
+"Remove PLPProxyServer from this computer?
+
+frps is removed and nginx is stopped in any case, the servers behind this proxy can no longer be reached.
+
+You are asked separately about: the package nginx and the CA." 13 74; then
+  echo "Nothing was removed."
+  exit 0
+fi
+
 # --- frps (always fully removed — entirely ours, not a package) ------------
 
 systemctl stop frps 2>/dev/null || true
@@ -66,6 +77,12 @@ This permanently invalidates the server certificate and every frp client certifi
   fi
 else
   CA_STATUS="No CA found under /opt/phraselock/pki-scripts-proxy — nothing to delete."
+fi
+
+# This script is needed as long as the CA is still here.
+if [[ ! -d /opt/phraselock/pki-scripts-proxy ]]; then
+  rm -f /opt/phraselock/uninstall-PLPProxyServer.sh
+  rmdir /opt/phraselock 2>/dev/null || true
 fi
 
 "$DIALOG" --title "PLP Proxy Server Uninstall" --msgbox \

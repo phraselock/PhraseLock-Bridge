@@ -44,6 +44,9 @@ strip_cr() { printf '%s' "${1%$'\r'}"; }
 mkdir -p /opt/phraselock
 cp "$SCRIPT_DIR/README.txt" /opt/phraselock/README.txt
 
+# The uninstaller stays on the server, this package is gone after a reboot.
+install -m 755 "$SCRIPT_DIR/uninstall.sh" /opt/phraselock/uninstall-PLPServer.sh
+
 # Read the current dname value from pki.conf.txt as the default — the same
 # file is where the answer gets persisted below, so a repeated run offers it
 # again automatically.

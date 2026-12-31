@@ -33,6 +33,10 @@ strip_cr() { printf '%s' "${1%$'\r'}"; }
 mkdir -p /etc/frp
 cp "$SCRIPT_DIR/README.txt" /etc/frp/README.txt
 
+# The uninstaller stays on the server, this package is gone after a reboot.
+mkdir -p /opt/phraselock
+install -m 755 "$SCRIPT_DIR/uninstall.sh" /opt/phraselock/uninstall-PLPProxyServer.sh
+
 # Single-tenant setup: fixed ports for the one customer this proxy serves,
 # not a dynamically managed pool. Anyone needing multiple tenants on one
 # proxy has to design that themselves — out of scope here on purpose.
