@@ -7,6 +7,11 @@ issued that one client's certificate automatically. Its file locations were
 shown at the end of the install.sh run. This file explains the one
 remaining manual step: getting those files onto the client device.
 
+This server needs these incoming TCP ports: 80, 443, 8883 and 7000. Port
+7000 is the tunnel: if a firewall blocks it, the client cannot connect.
+
+The installer needs wget. If it is missing: sudo apt install -y wget
+
 Step 1 — Copy exactly these three files...
 
     __CLIENT_OUT_DIR__/__CLIENT_NAME__.crt   (the issued client certificate)

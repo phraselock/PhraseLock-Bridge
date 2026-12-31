@@ -24,6 +24,9 @@ Mac or phone gets a certificate. It is free, you request it yourself:
      replace or add them under Configuration > Application, and save.
   5. Restart plp-admin with the button on the page Setup.
 
+The token is free. In addition, using your own server requires a Personal or
+Business licence for PhraseLockPort, see https://phraselock.com/faq
+
 If this server already has a token, nothing has to be done.
 
 The client certificate bundle:

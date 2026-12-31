@@ -2,28 +2,27 @@ PLPProxyClient — Setup Instructions
 ====================================
 
 This installer connects this device to a PLPProxyServer via an frp tunnel.
-Before running install.sh, three files from the proxy server must be placed
-into the certs-in/ folder next to install.sh. This step is NOT automated —
-it requires access to the proxy server and a transport method you trust.
+Install PLPProxyServer first. Before running install.sh here, three files
+from the proxy server must be placed into the certs-in/ folder next to
+install.sh. This step is NOT automated — it requires access to the proxy
+server and a transport method you trust.
 
-Step 1 — On the PROXY SERVER, issue a certificate for this client:
+Run install.sh from the unpacked package. The one-line installation with
+curl does not work for PLPProxyClient, because certs-in/ is still empty then.
 
-    cd /opt/phraselock/pki-scripts-proxy/server
-    ./make_client_frp.sh <a-name-for-this-client> <a-password-for-the-p12>
+The installer needs wget. If it is missing: sudo apt install -y wget
 
-  <a-name-for-this-client> can be anything that identifies this device
-  (e.g. a hostname). This creates a folder ./<name>.FRP/ with several files.
+Step 1 — Copy exactly these three files onto THIS device, into certs-in/.
+  The PLPProxyServer installation has already created them:
 
-Step 2 — Copy exactly these three files onto THIS device, into certs-in/:
-
-    <name>.FRP/<name>.crt          ->  certs-in/<name>.crt
-    <name>.FRP/<name>.key          ->  certs-in/<name>.key
+    <name>.FRP/<name>.crt             ->  certs-in/<name>.crt
+    <name>.FRP/<name>.key             ->  certs-in/<name>.key
     CA/ca.<proxy-server-address>.pem  ->  certs-in/ca.<proxy-server-address>.pem
 
-  (The .p12 and .pem files under <name>.FRP/ are convenience bundles for
-  other tools — not needed here. Only .crt and .key from that folder.)
+  They are on the proxy server under /opt/phraselock/pki-scripts-proxy/server/.
+  <name> is the client name entered during that installation.
 
-Step 3 — Choose a transport method you trust for this copy (e.g. scp over
+Step 2 — Choose a transport method you trust for this copy (e.g. scp over
   SSH, a USB stick, an already-secure channel). This is not automated on
   purpose: whoever controls this transport step controls the resulting
   trust relationship.
@@ -40,9 +39,21 @@ Step 3 — Choose a transport method you trust for this copy (e.g. scp over
     - <name>.key is a PRIVATE KEY — this one genuinely is a secret and
       must not be exposed to anyone else during transport.
 
-Step 4 — Once all three files are in certs-in/, run:
+Step 3 — Once all three files are in certs-in/, run:
 
-    ./install.sh
+    sudo bash install.sh
 
-  It will ask for the proxy server's address and its auth.token (shown at
-  the end of the PLPProxyServer installation), then set up and start frpc.
+  As root leave out "sudo". It will ask for the proxy server's address and its
+  auth.token (on the proxy server in /etc/frp/credentials.txt), then set up and
+  start frpc.
+
+Update: unpack the new package, put the same three files into its certs-in/
+  and run install.sh again.
+
+A new certificate, for example for a replacement device — on the proxy server,
+as root:
+
+    cd /opt/phraselock/pki-scripts-proxy/server
+    ./make_client_frp.sh <a-new-name>
+
+  Then continue with step 1 and the new name.
